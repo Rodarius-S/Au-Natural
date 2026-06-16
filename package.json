@@ -1,0 +1,361 @@
+javascript
+import { useState, useMemo } from "react";
+import { Heart, ShoppingCart, X, ChevronRight, Leaf, Check, ExternalLink, Trash2 } from "lucide-react";
+
+// ═══════════════════════════════════════════════════════════════════
+// GLOBAL STYLES — Cormorant Garamond (display) + DM Sans (body)
+// ═══════════════════════════════════════════════════════════════════
+const GlobalStyles = () => (
+  <style>{`
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..500&display=swap');
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #F5F0E8; font-family: 'DM Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    button { font-family: 'DM Sans', system-ui, sans-serif; }
+    input, select, textarea { font-family: 'DM Sans', system-ui, sans-serif; }
+    input[type=range] { -webkit-appearance: none; height: 3px; border-radius: 3px; background: #D4C9B5; outline: none; width: 100%; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #5C7A4F; cursor: pointer; }
+    input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #5C7A4F; cursor: pointer; border: none; }
+    ::selection { background: #EBF0E7; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D4C9B5; border-radius: 2px; }
+  `}</style>
+);
+
+// ═══════════════════════════════════════════════════════════════════
+// DESIGN TOKENS — Earth-forward palette
+// ═══════════════════════════════════════════════════════════════════
+const C = {
+  bg:           "#F5F0E8",   // linen white — primary surface
+  bgAlt:        "#EDE5D6",   // raw cotton — secondary surface
+  bgCard:       "#FDFCF8",   // near white — cards
+  bgDark:       "#29200F",   // dark bark — nav, dark sections
+  text:         "#29200F",   // primary text
+  textSub:      "#68583E",   // earth brown
+  textMuted:    "#9B8A72",   // sand muted
+  green:        "#5C7A4F",   // sage forest — primary action
+  greenLight:   "#EBF0E7",   // sage tint
+  terra:        "#B36240",   // terracotta — premium accent
+  terraLight:   "#F4EBE4",   // terracotta tint
+  border:       "#D4C9B5",   // warm border
+  borderLight:  "#EDE8DC",   // very light border
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// ITEM GRADIENTS — color palette for product card backgrounds
+// ═══════════════════════════════════════════════════════════════════
+const GRAD = {
+  Natural:    ["#E8E3D8","#D4CCBC"],
+  Ivory:      ["#F0EDE4","#E0D9CC"],
+  Stone:      ["#BFBAB0","#A8A498"],
+  Sand:       ["#D8C8A8","#C8B898"],
+  Earth:      ["#9C8868","#887858"],
+  Clay:       ["#B88C6C","#9C7858"],
+  Terracotta: ["#CC8860","#B87048"],
+  Walnut:     ["#7C5C44","#644C38"],
+  Sage:       ["#889C78","#748860"],
+  Forest:     ["#5C7850","#4C6440"],
+};
+
+const getItemBg = (color) => {
+  const [a, b] = GRAD[color] || ["#D4CCBC","#BDB5A5"];
+  return `linear-gradient(148deg, ${a} 0%, ${b} 100%)`;
+};
+
+const lightColors = ["Natural","Ivory","Sand"];
+const getHangerColor = (color) => lightColors.includes(color)
+  ? "rgba(60,40,20,0.35)" : "rgba(255,255,255,0.45)";
+
+// ═══════════════════════════════════════════════════════════════════
+// PRODUCT CATALOG — 40 curated sustainable pieces
+// ═══════════════════════════════════════════════════════════════════
+const CATALOG = [
+  // ── CASUAL (10) ─────────────────────────────────────────────────
+  { id:1,  name:"Heritage Cotton Tee",         brand:"Harvest & Mill",       fabric:"Organic Cotton",      sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:45,  color:"Natural",    vibe:"casual",    expression:["masculine","mixIt"], link:"https://harvestandmill.com" },
+  { id:2,  name:"Raw Linen Button-Down",       brand:"MATE the Label",       fabric:"Linen",               sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:128, color:"Ivory",      vibe:"casual",    expression:["feminine","mixIt"],  link:"https://matethelabel.com" },
+  { id:3,  name:"Hemp Relaxed Jogger",         brand:"Whimsy & Row",         fabric:"Hemp/Cotton",         sizeRange:"XS–XL",  shirtSizes:[], pantSizes:["XS","S","M","L","XL"],        price:145, color:"Stone",      vibe:"casual",    expression:["mixIt"],            link:"https://whimsyandrow.com" },
+  { id:4,  name:"Wide-Leg Canvas Pant",        brand:"prAna",                fabric:"Hemp/Cotton",         sizeRange:"28–40",  shirtSizes:[], pantSizes:["28","30","32","34","36","38","40"], price:89,  color:"Earth",   vibe:"casual",    expression:["masculine","feminine"], link:"https://prana.com" },
+  { id:5,  name:"TENCEL Chambray Overshirt",   brand:"Toad&Co",              fabric:"TENCEL",              sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:95,  color:"Sage",       vibe:"casual",    expression:["masculine","mixIt"], link:"https://toadandco.com" },
+  { id:6,  name:"Recycled Merino Crewneck",    brand:"Patagonia",            fabric:"Merino Wool",         sizeRange:"XS–3XL", shirtSizes:["XS","S","M","L","XL","2XL","3XL"], pantSizes:[], price:189, color:"Clay",  vibe:"casual",    expression:["masculine","mixIt"], link:"https://patagonia.com" },
+  { id:7,  name:"Organic Canvas Field Jacket", brand:"tentree",              fabric:"Organic Cotton",      sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:175, color:"Forest",     vibe:"casual",    expression:["masculine","mixIt"], link:"https://tentree.com" },
+  { id:8,  name:"Bamboo Jersey Pocket Tee",    brand:"Thought Clothing",     fabric:"Bamboo",              sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:65,  color:"Natural",    vibe:"casual",    expression:["feminine","mixIt"], link:"https://wearethought.com" },
+  { id:9,  name:"Hemp-Cotton Drawstring Short",brand:"prAna",                fabric:"Hemp/Cotton",         sizeRange:"28–40",  shirtSizes:[], pantSizes:["28","30","32","34","36","38","40"], price:68,  color:"Sand",  vibe:"casual",    expression:["masculine"],        link:"https://prana.com" },
+  { id:10, name:"Linen Yarn-Dye Shirt",        brand:"Kotn",                 fabric:"Linen",               sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:85,  color:"Terracotta", vibe:"casual",    expression:["feminine","mixIt"], link:"https://kotn.com" },
+  // ── DATE NIGHT (10) ─────────────────────────────────────────────
+  { id:11, name:"Vintage Linen Wrap Dress",    brand:"Reformation",          fabric:"Linen",               sizeRange:"XS–4X",  shirtSizes:["XS","S","M","L","XL","2XL","3XL"], pantSizes:[], price:178, color:"Clay",  vibe:"datenight", expression:["feminine"],         link:"https://thereformation.com" },
+  { id:12, name:"Silk Crepe Blouse",           brand:"Eileen Fisher",        fabric:"Silk",                sizeRange:"XS–2X",  shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:248, color:"Ivory",      vibe:"datenight", expression:["feminine"],         link:"https://eileenfisher.com" },
+  { id:13, name:"Hemp Charmeuse Slip Dress",   brand:"VETTA",                fabric:"Hemp/Silk",           sizeRange:"XS–XL",  shirtSizes:["XS","S","M","L","XL"], pantSizes:[], price:195, color:"Natural",    vibe:"datenight", expression:["feminine","mixIt"], link:"https://vettacapsule.com" },
+  { id:14, name:"Linen Midi Bias Skirt",       brand:"Whimsy & Row",         fabric:"Linen",               sizeRange:"XS–L",   shirtSizes:["XS","S","M","L"], pantSizes:[], price:155, color:"Walnut",     vibe:"datenight", expression:["feminine","mixIt"], link:"https://whimsyandrow.com" },
+  { id:15, name:"Organic Open-Weave Blazer",   brand:"MATE the Label",       fabric:"Organic Cotton",      sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:265, color:"Sand",    vibe:"datenight", expression:["masculine","mixIt"], link:"https://matethelabel.com" },
+  { id:16, name:"TENCEL Bias-Cut Wrap Top",    brand:"Amour Vert",           fabric:"TENCEL",              sizeRange:"XS–XL",  shirtSizes:["XS","S","M","L","XL"], pantSizes:[], price:148, color:"Sage",       vibe:"datenight", expression:["feminine","mixIt"], link:"https://amourvert.com" },
+  { id:17, name:"Egyptian Cotton Dress Shirt", brand:"Kotn",                 fabric:"Egyptian Cotton",     sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:145, color:"Ivory",   vibe:"datenight", expression:["masculine","mixIt"], link:"https://kotn.com" },
+  { id:18, name:"Pima Cotton Draped Cardigan", brand:"Indigenous",           fabric:"Pima Cotton",         sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:185, color:"Natural", vibe:"datenight", expression:["feminine","mixIt"], link:"https://indigenousdesigns.com" },
+  { id:19, name:"Bamboo Jersey Maxi Dress",    brand:"Thought Clothing",     fabric:"Bamboo",              sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:145, color:"Earth",  vibe:"datenight", expression:["feminine"],         link:"https://wearethought.com" },
+  { id:20, name:"Wool Crepe Wide-Leg Trouser", brand:"Eileen Fisher",        fabric:"Wool",                sizeRange:"XS–2X",  shirtSizes:[], pantSizes:["XS","S","M","L","XL","2XL"],   price:228, color:"Stone",  vibe:"datenight", expression:["masculine","mixIt"], link:"https://eileenfisher.com" },
+  // ── BUSINESS (10) ───────────────────────────────────────────────
+  { id:21, name:"Silk Ponte Structured Blazer",brand:"Eileen Fisher",        fabric:"Silk",                sizeRange:"XS–2X",  shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:378, color:"Walnut",  vibe:"business",  expression:["feminine","mixIt"], link:"https://eileenfisher.com" },
+  { id:22, name:"Linen Suiting Set",           brand:"MM.LaFleur",           fabric:"Linen",               sizeRange:"00–20",  shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:295, color:"Stone",   vibe:"business",  expression:["feminine"],         link:"https://mmlafleur.com" },
+  { id:23, name:"TENCEL Sheath Dress",         brand:"Amour Vert",           fabric:"TENCEL",              sizeRange:"XS–XL",  shirtSizes:["XS","S","M","L","XL"], pantSizes:[], price:225, color:"Forest",     vibe:"business",  expression:["feminine"],         link:"https://amourvert.com" },
+  { id:24, name:"Hemp-Wool Tweed Blazer",      brand:"VETTA",                fabric:"Hemp/Wool",           sizeRange:"XS–XL",  shirtSizes:["XS","S","M","L","XL"], pantSizes:[], price:320, color:"Earth",      vibe:"business",  expression:["masculine","mixIt"], link:"https://vettacapsule.com" },
+  { id:25, name:"Organic Cotton Slim Chino",   brand:"Kotn",                 fabric:"Organic Cotton",      sizeRange:"28–38",  shirtSizes:[], pantSizes:["28","30","32","34","36","38"], price:115, color:"Sand",  vibe:"business",  expression:["masculine"],        link:"https://kotn.com" },
+  { id:26, name:"High-Rise Organic Trouser",   brand:"MATE the Label",       fabric:"Organic Cotton",      sizeRange:"XS–2XL", shirtSizes:[], pantSizes:["XS","S","M","L","XL","2XL"],   price:195, color:"Natural",vibe:"business",  expression:["feminine","mixIt"], link:"https://matethelabel.com" },
+  { id:27, name:"Linen Pencil Skirt",          brand:"Thought Clothing",     fabric:"Linen",               sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:125, color:"Clay",    vibe:"business",  expression:["feminine","mixIt"], link:"https://wearethought.com" },
+  { id:28, name:"Merino Ribbed Turtleneck",    brand:"Indigenous",           fabric:"Merino Wool",         sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:215, color:"Walnut",  vibe:"business",  expression:["masculine","feminine","mixIt"], link:"https://indigenousdesigns.com" },
+  { id:29, name:"Hemp Canvas Straight Chino",  brand:"Toad&Co",              fabric:"Hemp/Cotton",         sizeRange:"28–40",  shirtSizes:[], pantSizes:["28","30","32","34","36","38","40"], price:110, color:"Stone", vibe:"business",  expression:["masculine"], link:"https://toadandco.com" },
+  { id:30, name:"Regenerative Wool Blazer",    brand:"Patagonia",            fabric:"Wool",                sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:289, color:"Forest",  vibe:"business",  expression:["masculine","mixIt"], link:"https://patagonia.com" },
+  // ── SPECIAL EVENT (10) ──────────────────────────────────────────
+  { id:31, name:"Hand-Sewn Silk Midi Dress",   brand:"Reformation",          fabric:"Silk",                sizeRange:"XS–4X",  shirtSizes:["XS","S","M","L","XL","2XL","3XL"], pantSizes:[], price:248, color:"Natural",vibe:"special",   expression:["feminine"],         link:"https://thereformation.com" },
+  { id:32, name:"Sculptural Silk Sheath Gown", brand:"Eileen Fisher",        fabric:"Silk",                sizeRange:"XS–2X",  shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:498, color:"Ivory",   vibe:"special",   expression:["feminine"],         link:"https://eileenfisher.com" },
+  { id:33, name:"Hand-Dyed Linen Column Gown", brand:"VETTA",                fabric:"Linen",               sizeRange:"XS–XL",  shirtSizes:["XS","S","M","L","XL"], pantSizes:[], price:385, color:"Clay",       vibe:"special",   expression:["feminine","mixIt"], link:"https://vettacapsule.com" },
+  { id:34, name:"Bias-Cut Silk Wrap Dress",    brand:"Whimsy & Row",         fabric:"Silk",                sizeRange:"XS–L",   shirtSizes:["XS","S","M","L"], pantSizes:[], price:295, color:"Terracotta",     vibe:"special",   expression:["feminine"],         link:"https://whimsyandrow.com" },
+  { id:35, name:"Silk Crepe Wide-Leg Jumpsuit",brand:"Zero + Maria Cornejo", fabric:"Silk",                sizeRange:"0–16",   shirtSizes:["XS","S","M","L","XL"], pantSizes:[], price:645, color:"Earth",      vibe:"special",   expression:["feminine","mixIt"], link:"https://zeromariacornejo.com" },
+  { id:36, name:"Bamboo Velvet Slip Gown",     brand:"Amour Vert",           fabric:"Bamboo",              sizeRange:"XS–XL",  shirtSizes:["XS","S","M","L","XL"], pantSizes:[], price:195, color:"Forest",     vibe:"special",   expression:["feminine","mixIt"], link:"https://amourvert.com" },
+  { id:37, name:"Hand-Woven Wool Dress Coat",  brand:"Indigenous",           fabric:"Wool",                sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:425, color:"Walnut",  vibe:"special",   expression:["masculine","feminine","mixIt"], link:"https://indigenousdesigns.com" },
+  { id:38, name:"Organic Cotton Blazer Dress", brand:"MATE the Label",       fabric:"Organic Cotton",      sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:295, color:"Sand",    vibe:"special",   expression:["feminine","mixIt"], link:"https://matethelabel.com" },
+  { id:39, name:"Egyptian Cotton Tuxedo Set",  brand:"Kotn",                 fabric:"Egyptian Cotton",     sizeRange:"S–2XL",  shirtSizes:["S","M","L","XL","2XL"], pantSizes:[], price:285, color:"Natural",    vibe:"special",   expression:["masculine"],        link:"https://kotn.com" },
+  { id:40, name:"Hemp Lace Column Dress",      brand:"Thought Clothing",     fabric:"Hemp/Cotton",         sizeRange:"XS–2XL", shirtSizes:["XS","S","M","L","XL","2XL"], pantSizes:[], price:245, color:"Ivory",   vibe:"special",   expression:["feminine","mixIt"], link:"https://wearethought.com" },
+];
+
+const SHIRT_SIZES = ["XS","S","M","L","XL","2XL","3XL"];
+const PANT_SIZES  = ["24","26","28","30","32","34","36","38","40"];
+const COLORS  = ["Natural","Ivory","Stone","Sand","Earth","Clay","Terracotta","Walnut","Sage","Forest"];
+const FABRICS = ["Organic Cotton","Linen","Silk","Merino Wool","Wool","Hemp","Bamboo","TENCEL","Egyptian Cotton","Pima Cotton"];
+
+const VIBES = [
+  { id:"casual",    label:"Casual",        desc:"Ease & everyday" },
+  { id:"datenight", label:"Date Night",    desc:"Allure & warmth" },
+  { id:"business",  label:"Business",      desc:"Grounded authority" },
+  { id:"special",   label:"Special Event", desc:"Presence & intention" },
+];
+const VIBE_DECOR = { casual:"🌿", datenight:"✦", business:"◆", special:"✶" };
+const VIBE_LABELS = { casual:"Casual", datenight:"Date Night", business:"Business", special:"Special Event" };
+const EXPR_LABELS = { feminine:"Feminine", masculine:"Masculine", mixIt:"Mix It" };
+
+// ═══════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════
+const HangerSVG = ({ color = "#B0A898", size = 48 }) => (
+  <svg width={size} height={Math.round(size * 0.85)} viewBox="0 0 80 68" fill="none" aria-hidden="true">
+    <path d="M40 8C40 3 45.5 1 49 4.5C52 8 50 13 46 13" stroke={color} strokeWidth="2.8" strokeLinecap="round"/>
+    <path d="M40 13C26 23 7 35 4 47" stroke={color} strokeWidth="2.8" strokeLinecap="round"/>
+    <path d="M40 13C54 23 73 35 76 47" stroke={color} strokeWidth="2.8" strokeLinecap="round"/>
+    <line x1="2" y1="47" x2="78" y2="47" stroke={color} strokeWidth="2.8" strokeLinecap="round"/>
+  </svg>
+);
+
+// ═══════════════════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════════════════
+const NavPill = ({ children, onClick, active, gated }) => (
+  <button onClick={onClick} style={{
+    background:"none", border:"none",
+    fontSize:13, fontWeight:400, letterSpacing:"0.04em",
+    color: active ? C.green : C.textSub,
+    cursor:"pointer", display:"flex", alignItems:"center", gap:4,
+    padding:"4px 0",
+    borderBottom: active ? `1.5px solid ${C.green}` : "1.5px solid transparent",
+  }}>
+    {children}
+    {gated && <span style={{ fontSize:9, color:C.terra, verticalAlign:"middle" }}>✦</span>}
+  </button>
+);
+
+const Nav = ({ screen, cart, userTier, onGoCart, onGoBrowse, onGoOutfit, onGoBooking }) => (
+  <nav style={{
+    position:"fixed", top:0, left:0, right:0, zIndex:100,
+    height:64, background:C.bgCard,
+    borderBottom:`1px solid ${C.border}`,
+    display:"flex", alignItems:"center", justifyContent:"space-between",
+    padding:"0 32px",
+  }}>
+    <div onClick={onGoBrowse} style={{ display:"flex", alignItems:"center", gap:10, cursor:"pointer" }}>
+      <Leaf size={20} color={C.green} />
+      <span style={{ fontFamily:"Cormorant Garamond, serif", fontSize:22, fontWeight:600, color:C.text, letterSpacing:"0.02em" }}>
+        Femme 2 Masc
+      </span>
+    </div>
+    <div style={{ display:"flex", alignItems:"center", gap:28 }}>
+      <NavPill onClick={onGoBrowse} active={screen==="browse"}>Browse</NavPill>
+      <NavPill onClick={onGoOutfit} active={screen==="outfit"} gated={userTier==="free"}>Outfit Studio</NavPill>
+      <NavPill onClick={onGoBooking} active={screen==="booking"} gated={userTier==="free"}>Book a Stylist</NavPill>
+    </div>
+    <div style={{ display:"flex", alignItems:"center", gap:14 }}>
+      <div style={{
+        padding:"4px 12px", borderRadius:20,
+        background: userTier==="premium" ? C.greenLight : C.terraLight,
+        color: userTier==="premium" ? C.green : C.terra,
+        fontSize:11, fontWeight:500, letterSpacing:"0.08em", textTransform:"uppercase",
+      }}>
+        {userTier==="premium" ? "✦ Root Member" : "Seedling · Free"}
+      </div>
+      <button onClick={onGoCart} style={{
+        position:"relative", background:"none", border:"none",
+        padding:8, cursor:"pointer", color:C.text,
+        display:"flex", alignItems:"center",
+      }}>
+        <ShoppingCart size={20} />
+        {cart.length > 0 && (
+          <span style={{
+            position:"absolute", top:2, right:2,
+            width:16, height:16, background:C.terra, color:"#fff",
+            borderRadius:"50%", fontSize:10,
+            display:"flex", alignItems:"center", justifyContent:"center", fontWeight:600,
+          }}>{cart.length}</span>
+        )}
+      </button>
+    </div>
+  </nav>
+);
+
+// ═══════════════════════════════════════════════════════════════════
+// ONBOARDING SCREEN
+// ═══════════════════════════════════════════════════════════════════
+const VibeCard = ({ item, selected, onClick }) => (
+  <button onClick={onClick} style={{
+    padding:"28px 16px 22px",
+    border:`1.5px solid ${selected ? C.green : C.border}`,
+    borderRadius:10,
+    background: selected ? C.greenLight : C.bgCard,
+    cursor:"pointer", display:"flex", flexDirection:"column",
+    alignItems:"center", gap:14,
+    transform: selected ? "translateY(-3px)" : "none",
+    boxShadow: selected ? `0 8px 24px rgba(92,122,79,0.14)` : "0 1px 3px rgba(0,0,0,0.04)",
+    transition:"all 0.2s ease",
+  }}>
+    <HangerSVG color={selected ? C.green : C.textMuted} size={52} />
+    <div style={{ textAlign:"center" }}>
+      <div style={{ fontFamily:"Cormorant Garamond, serif", fontSize:17, fontWeight:600, color: selected ? C.green : C.text, marginBottom:4 }}>
+        {item.label}
+      </div>
+      <div style={{ fontSize:11, color:C.textMuted, letterSpacing:"0.04em" }}>{item.desc}</div>
+    </div>
+    <span style={{ fontSize:18, opacity: selected ? 1 : 0.3 }}>{VIBE_DECOR[item.id]}</span>
+  </button>
+);
+
+const OnboardingScreen = ({ onContinue }) => {
+  const [vibe, setVibe] = useState(null);
+  const [expr, setExpr] = useState(null);
+  const ready = vibe && expr;
+  return (
+    <div style={{ minHeight:"100vh", background:C.bg, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"60px 24px" }}>
+      <div style={{ textAlign:"center", marginBottom:52 }}>
+        <Leaf size={28} color={C.green} style={{ marginBottom:14 }} />
+        <h1 style={{ fontFamily:"Cormorant Garamond, serif", fontSize:50, fontWeight:400, color:C.text, letterSpacing:"-0.5px", lineHeight:1 }}>
+          Femme 2 Masc
+        </h1>
+        <p style={{ marginTop:10, color:C.textMuted, fontSize:11, letterSpacing:"0.18em", textTransform:"uppercase" }}>
+          Earth-Forward Fashion
+        </p>
+      </div>
+
+      <div style={{ maxWidth:540, textAlign:"center", marginBottom:60 }}>
+        <h2 style={{ fontFamily:"Cormorant Garamond, serif", fontSize:44, fontWeight:300, lineHeight:1.15, color:C.text }}>
+          Wear what the earth<br /><em style={{ fontStyle:"italic", fontWeight:400 }}>actually made.</em>
+        </h2>
+        <p style={{ marginTop:20, color:C.textSub, fontSize:15, lineHeight:1.85 }}>
+          Curated from linen, silk, organic cotton, hemp &amp; wool — slow fashion for every identity.
+        </p>
+      </div>
+
+      <div style={{ width:"100%", maxWidth:720, marginBottom:52 }}>
+        <p style={{ fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:C.textMuted, textAlign:"center", marginBottom:22 }}>
+          What's the occasion?
+        </p>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:16 }}>
+          {VIBES.map(v => <VibeCard key={v.id} item={v} selected={vibe===v.id} onClick={() => setVibe(v.id)} />)}
+        </div>
+      </div>
+
+      <div style={{ marginBottom:52, textAlign:"center" }}>
+        <p style={{ fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:C.textMuted, marginBottom:20 }}>
+          How do you move through the world?
+        </p>
+        <div style={{ display:"flex", gap:12, justifyContent:"center" }}>
+          {[{id:"feminine",label:"Feminine"},{id:"masculine",label:"Masculine"},{id:"mixIt",label:"Mix It"}].map(e => (
+            <button key={e.id} onClick={() => setExpr(e.id)} style={{
+              padding:"11px 30px", borderRadius:40,
+              border:`1.5px solid ${expr===e.id ? C.green : C.border}`,
+              background: expr===e.id ? C.green : "transparent",
+              color: expr===e.id ? "#fff" : C.text,
+              fontSize:14, cursor:"pointer", transition:"all 0.2s ease",
+            }}>{e.label}</button>
+          ))}
+        </div>
+      </div>
+
+      <button onClick={() => ready && onContinue(vibe, expr)} disabled={!ready} style={{
+        display:"flex", alignItems:"center", gap:10,
+        padding:"15px 44px", background: ready ? C.green : C.border,
+        color:"#fff", border:"none", borderRadius:4,
+        fontSize:15, fontWeight:500, letterSpacing:"0.04em",
+        cursor: ready ? "pointer" : "not-allowed", opacity: ready ? 1 : 0.55,
+        transition:"all 0.2s ease",
+      }}>
+        View Your Curation <ChevronRight size={18} />
+      </button>
+
+      <p style={{ marginTop:22, fontSize:12, color:C.textMuted }}>
+        All pieces: 75%+ natural fiber. Zero compromise.
+      </p>
+    </div>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// FILTER SIDEBAR
+// ═══════════════════════════════════════════════════════════════════
+const FilterSection = ({ title, children }) => (
+  <div style={{ marginBottom:26 }}>
+    <p style={{ fontSize:10, letterSpacing:"0.16em", textTransform:"uppercase", color:C.textMuted, marginBottom:12, fontWeight:500 }}>
+      {title}
+    </p>
+    {children}
+  </div>
+);
+
+const SizeChip = ({ label, selected, onClick }) => (
+  <button onClick={onClick} style={{
+    padding:"5px 10px", border:`1px solid ${selected ? C.green : C.border}`,
+    borderRadius:4, background: selected ? C.greenLight : "transparent",
+    color: selected ? C.green : C.textSub,
+    fontSize:12, fontWeight: selected ? 500 : 400, cursor:"pointer",
+  }}>{label}</button>
+);
+
+const FilterSidebar = ({ filters, onFilterChange }) => {
+  const toggle = (key, val) =>
+    onFilterChange(prev => ({ ...prev, [key]: prev[key]===val ? null : val }));
+  const reset = () =>
+    onFilterChange({ shirtSize:null, pantSize:null, color:null, fabric:null, maxPrice:700 });
+
+  return (
+    <div>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:28 }}>
+        <h3 style={{ fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:C.text, fontWeight:500 }}>Refine</h3>
+        <button onClick={reset} style={{ background:"none", border:"none", fontSize:11, color:C.textMuted, cursor:"pointer", textDecoration:"underline" }}>
+          Clear all
+        </button>
+      </div>
+
+      <FilterSection title="Shirt Size">
+        <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+          {SHIRT_SIZES.map(s => <SizeChip key={s} label={s} selected={filters.shirtSize===s} onClick={() => toggle("shirtSize",s)} />)}
+        </div>
+      </FilterSection>
+
+      <FilterSection title="Pant Size">
+        <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+          {PANT_SIZES.map(s => <SizeChip key={s} label={s} selected={filters.pantSize===s} onClick={() => toggle("pantSize",s)} />)}
+        </div>
+      </FilterSection>
+
+      <FilterSection title="Color">
+        <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+          {COLORS.map(c => (
+            <button key={c} onClick={() => toggle("color",c)} style={{
+              padding:"4px 11px", border:`1px solid ${filters.color===c ? C.terra : C.border}`,
+              borderRadius:20, background: filters.color===c ? C.terraLight : "transparent",
+              color: filters.color===c ? C.terra : C.textSub, fontSize:11, cursor:"pointer",
+            }}>{
+
