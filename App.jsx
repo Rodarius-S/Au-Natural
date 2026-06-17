@@ -337,7 +337,6 @@ const FilterSidebar = ({ filters, onFilterChange }) => {
           Clear all
         </button>
       </div>
-
       <FilterSection title="Shirt Size">
         <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
           {SHIRT_SIZES.map(s => <SizeChip key={s} label={s} selected={filters.shirtSize===s} onClick={() => toggle("shirtSize",s)} />)}
@@ -358,4 +357,8 @@ const FilterSidebar = ({ filters, onFilterChange }) => {
               borderRadius:20, background: filters.color===c ? C.terraLight : "transparent",
               color: filters.color===c ? C.terra : C.textSub, fontSize:11, cursor:"pointer",
             }}>{
-
+             c
+            }</button>
+          )}</div>
+      </FilterSection>
+          </div>
