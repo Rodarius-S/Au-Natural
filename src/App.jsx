@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Heart, ShoppingCart, X, ChevronRight, Leaf, Check, ExternalLink, Trash2 } from "lucide-react";
+import { Heart, ShoppingCart, ChevronRight, Leaf, Check, ExternalLink, Trash2 } from "lucide-react";
 
 // ═══════════════════════════════════════════════════════════════════
 // GLOBAL STYLES — Cormorant Garamond (display) + DM Sans (body)
@@ -441,4 +441,192 @@ const FilterSidebar = ({ filters, onFilterChange }) => {
   );
 };
 
-export default FilterSidebar;
+// ═══════════════════════════════════════════════════════════════════
+// PRODUCT CARD
+// ═══════════════════════════════════════════════════════════════════
+const ProductCard = ({ item, saved, inCart, onSave, onAdd }) => (
+  <article style={{ background:C.bgCard, border:`1px solid ${C.borderLight}`, borderRadius:10, overflow:"hidden", display:"flex", flexDirection:"column" }}>
+    <div style={{ position:"relative", aspectRatio:"3/4", background:getItemBg(item.color), display:"flex", alignItems:"center", justifyContent:"center" }}>
+      <HangerSVG color={getHangerColor(item.color)} size={64} />
+      <button
+        onClick={() => onSave(item.id)}
+        aria-pressed={saved}
+        aria-label={saved ? `Remove ${item.name} from saved` : `Save ${item.name}`}
+        style={{ position:"absolute", top:10, right:10, background:C.bgCard, border:"none", borderRadius:"50%", width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}
+      >
+        <Heart size={16} color={saved ? C.terra : C.textSub} fill={saved ? C.terra : "none"} aria-hidden="true" />
+      </button>
+    </div>
+    <div style={{ padding:"14px 16px 16px", display:"flex", flexDirection:"column", gap:6, flex:1 }}>
+      <span style={{ fontSize:11, letterSpacing:"0.1em", textTransform:"uppercase", color:C.textMuted, fontWeight:600 }}>{item.brand}</span>
+      <h3 style={{ fontFamily:"Cormorant Garamond, serif", fontSize:19, fontWeight:600, color:C.text, lineHeight:1.2 }}>{item.name}</h3>
+      <span style={{ fontSize:13, color:C.textSub }}>{item.fabric} · {item.color}</span>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:"auto", paddingTop:10 }}>
+        <span style={{ fontSize:18, fontWeight:600, color:C.text }}>${item.price}</span>
+        <a href={item.link} target="_blank" rel="noopener noreferrer" style={{ fontSize:12, color:C.green, display:"flex", alignItems:"center", gap:3 }}>
+          Brand <ExternalLink size={12} aria-hidden="true" />
+        </a>
+      </div>
+      <button
+        onClick={() => onAdd(item)}
+        disabled={inCart}
+        style={{ marginTop:8, padding:"9px 0", background: inCart ? C.greenLight : C.green, color: inCart ? C.green : "#fff", border:"none", borderRadius:4, fontSize:14, fontWeight:600, cursor: inCart ? "default" : "pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}
+      >
+        {inCart ? <><Check size={15} aria-hidden="true" /> In Bag</> : "Add to Bag"}
+      </button>
+    </div>
+  </article>
+);
+
+// ═══════════════════════════════════════════════════════════════════
+// BROWSE SCREEN
+// ═══════════════════════════════════════════════════════════════════
+const BrowseScreen = ({ prefs, filters, onFilterChange, saved, cart, onSave, onAdd }) => {
+  const results = useMemo(() => CATALOG.filter(p => {
+    if (prefs.vibe && p.vibe !== prefs.vibe) return false;
+    if (prefs.expr && !p.expression.includes(prefs.expr)) return false;
+    if (filters.shirtSize && !p.shirtSizes.includes(filters.shirtSize)) return false;
+    if (filters.pantSize && !p.pantSizes.includes(filters.pantSize)) return false;
+    if (filters.color && p.color !== filters.color) return false;
+    if (filters.fabric && p.fabric !== filters.fabric) return false;
+    if (filters.maxPrice != null && p.price > filters.maxPrice) return false;
+    return true;
+  }), [prefs, filters]);
+
+  return (
+    <main style={{ maxWidth:1280, margin:"0 auto", padding:"96px 32px 64px", display:"grid", gridTemplateColumns:"240px 1fr", gap:40 }}>
+      <aside aria-label="Filters">
+        <FilterSidebar filters={filters} onFilterChange={onFilterChange} />
+      </aside>
+      <section aria-label="Products">
+        <div style={{ marginBottom:24 }}>
+          <h1 style={{ fontFamily:"Cormorant Garamond, serif", fontSize:34, fontWeight:400, color:C.text }}>
+            {VIBE_LABELS[prefs.vibe] || "All"} · {EXPR_LABELS[prefs.expr] || "Everyone"}
+          </h1>
+          <p aria-live="polite" style={{ fontSize:14, color:C.textSub, marginTop:4 }}>{results.length} pieces</p>
+        </div>
+        {results.length === 0 ? (
+          <p style={{ color:C.textSub, fontSize:15 }}>No pieces match these filters. Try clearing a few.</p>
+        ) : (
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(220px,1fr))", gap:20 }}>
+            {results.map(item => (
+              <ProductCard key={item.id} item={item} saved={saved.includes(item.id)} inCart={cart.some(c => c.id===item.id)} onSave={onSave} onAdd={onAdd} />
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// CART SCREEN
+// ═══════════════════════════════════════════════════════════════════
+const CartScreen = ({ cart, onRemove, onBrowse }) => {
+  const total = cart.reduce((s, i) => s + i.price, 0);
+  return (
+    <main style={{ maxWidth:760, margin:"0 auto", padding:"96px 32px 64px" }}>
+      <h1 style={{ fontFamily:"Cormorant Garamond, serif", fontSize:38, fontWeight:400, color:C.text, marginBottom:24 }}>Your Bag</h1>
+      {cart.length === 0 ? (
+        <div style={{ textAlign:"center", padding:"60px 0" }}>
+          <p style={{ color:C.textSub, fontSize:16, marginBottom:20 }}>Your bag is empty.</p>
+          <button onClick={onBrowse} style={{ padding:"12px 32px", background:C.green, color:"#fff", border:"none", borderRadius:4, fontSize:15, fontWeight:600, cursor:"pointer" }}>Browse pieces</button>
+        </div>
+      ) : (
+        <>
+          <ul style={{ listStyle:"none", display:"flex", flexDirection:"column", gap:12 }}>
+            {cart.map(item => (
+              <li key={item.id} style={{ display:"flex", alignItems:"center", gap:16, background:C.bgCard, border:`1px solid ${C.borderLight}`, borderRadius:8, padding:12 }}>
+                <div style={{ width:56, height:72, borderRadius:6, background:getItemBg(item.color), flexShrink:0 }} />
+                <div style={{ flex:1 }}>
+                  <p style={{ fontSize:11, letterSpacing:"0.08em", textTransform:"uppercase", color:C.textMuted, fontWeight:600 }}>{item.brand}</p>
+                  <p style={{ fontFamily:"Cormorant Garamond, serif", fontSize:18, color:C.text }}>{item.name}</p>
+                  <p style={{ fontSize:13, color:C.textSub }}>{item.fabric}</p>
+                </div>
+                <span style={{ fontSize:16, fontWeight:600, color:C.text }}>${item.price}</span>
+                <button onClick={() => onRemove(item.id)} aria-label={`Remove ${item.name} from bag`} style={{ background:"none", border:"none", cursor:"pointer", color:C.textSub, padding:6 }}>
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:24, paddingTop:20, borderTop:`1px solid ${C.border}` }}>
+            <span style={{ fontSize:14, color:C.textSub }}>Total</span>
+            <span style={{ fontSize:24, fontWeight:600, color:C.text }}>${total}</span>
+          </div>
+        </>
+      )}
+    </main>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// GATED / PREMIUM SCREENS
+// ═══════════════════════════════════════════════════════════════════
+const PremiumScreen = ({ title, blurb, userTier, onUpgrade }) => (
+  <main style={{ maxWidth:640, margin:"0 auto", padding:"120px 32px", textAlign:"center" }}>
+    <Leaf size={28} color={C.green} aria-hidden="true" style={{ marginBottom:16 }} />
+    <h1 style={{ fontFamily:"Cormorant Garamond, serif", fontSize:40, fontWeight:400, color:C.text }}>{title}</h1>
+    <p style={{ color:C.textSub, fontSize:16, lineHeight:1.8, margin:"16px auto 32px", maxWidth:480 }}>{blurb}</p>
+    {userTier === "free" ? (
+      <button onClick={onUpgrade} style={{ padding:"14px 40px", background:C.terra, color:"#fff", border:"none", borderRadius:4, fontSize:15, fontWeight:600, cursor:"pointer" }}>
+        ✦ Become a Root Member
+      </button>
+    ) : (
+      <p style={{ color:C.green, fontSize:15, fontWeight:600 }}>✦ Unlocked for Root Members — coming soon.</p>
+    )}
+  </main>
+);
+
+// ═══════════════════════════════════════════════════════════════════
+// APP
+// ═══════════════════════════════════════════════════════════════════
+export default function App() {
+  const [prefs, setPrefs] = useState(null);
+  const [screen, setScreen] = useState("browse");
+  const [filters, setFilters] = useState({ shirtSize:null, pantSize:null, color:null, fabric:null, maxPrice:700 });
+  const [saved, setSaved] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [userTier, setUserTier] = useState("free");
+
+  const toggleSave = (id) => setSaved(s => s.includes(id) ? s.filter(x => x!==id) : [...s, id]);
+  const addToCart = (item) => setCart(c => c.some(x => x.id===item.id) ? c : [...c, item]);
+  const removeFromCart = (id) => setCart(c => c.filter(x => x.id!==id));
+  const goPremium = (s) => setScreen(userTier === "free" ? "outfit" : s); // gate handled in screen
+
+  if (!prefs) {
+    return (
+      <>
+        <GlobalStyles />
+        <OnboardingScreen onContinue={(vibe, expr) => { setPrefs({ vibe, expr }); setScreen("browse"); }} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <GlobalStyles />
+      <Nav
+        screen={screen}
+        cart={cart}
+        userTier={userTier}
+        onGoCart={() => setScreen("cart")}
+        onGoBrowse={() => setScreen("browse")}
+        onGoOutfit={() => setScreen("outfit")}
+        onGoBooking={() => setScreen("booking")}
+      />
+      {screen === "browse" && (
+        <BrowseScreen prefs={prefs} filters={filters} onFilterChange={setFilters} saved={saved} cart={cart} onSave={toggleSave} onAdd={addToCart} />
+      )}
+      {screen === "cart" && (
+        <CartScreen cart={cart} onRemove={removeFromCart} onBrowse={() => setScreen("browse")} />
+      )}
+      {screen === "outfit" && (
+        <PremiumScreen title="Outfit Studio" blurb="Build complete head-to-toe looks from your curation — mix fabrics, save outfits, and shop the whole set in one tap." userTier={userTier} onUpgrade={() => setUserTier("premium")} />
+      )}
+      {screen === "booking" && (
+        <PremiumScreen title="Book a Stylist" blurb="One-on-one sessions with a sustainable-fashion stylist who builds a capsule wardrobe around your body, values, and budget." userTier={userTier} onUpgrade={() => setUserTier("premium")} />
+      )}
+    </>
+  );
+}
