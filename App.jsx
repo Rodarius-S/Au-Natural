@@ -1,4 +1,3 @@
-javascript
 import { useState, useMemo } from "react";
 import { Heart, ShoppingCart, X, ChevronRight, Leaf, Check, ExternalLink, Trash2 } from "lucide-react";
 
@@ -9,12 +8,32 @@ const GlobalStyles = () => (
   <style>{`
     @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..500&display=swap');
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #F5F0E8; font-family: 'DM Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { background: #F5F0E8; color: #29200F; font-family: 'DM Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
     button { font-family: 'DM Sans', system-ui, sans-serif; }
     input, select, textarea { font-family: 'DM Sans', system-ui, sans-serif; }
+
+    /* Visible keyboard-focus indicator for screen-reader / keyboard users */
+    :focus-visible { outline: 3px solid #29200F; outline-offset: 2px; border-radius: 3px; }
+
+    /* Screen-reader-only helper: announced by assistive tech, hidden visually */
+    .sr-only {
+      position: absolute !important; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0);
+      white-space: nowrap; border: 0;
+    }
+
+    /* Respect users who prefer reduced motion (vestibular accessibility) */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
     input[type=range] { -webkit-appearance: none; height: 3px; border-radius: 3px; background: #D4C9B5; outline: none; width: 100%; }
-    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #5C7A4F; cursor: pointer; }
-    input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #5C7A4F; cursor: pointer; border: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #4F6B43; cursor: pointer; }
+    input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #4F6B43; cursor: pointer; border: none; }
     ::selection { background: #EBF0E7; }
     ::-webkit-scrollbar { width: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -31,11 +50,11 @@ const C = {
   bgCard:       "#FDFCF8",   // near white — cards
   bgDark:       "#29200F",   // dark bark — nav, dark sections
   text:         "#29200F",   // primary text
-  textSub:      "#68583E",   // earth brown
-  textMuted:    "#9B8A72",   // sand muted
-  green:        "#5C7A4F",   // sage forest — primary action
+  textSub:      "#68583E",   // earth brown — AA on linen (6:1)
+  textMuted:    "#756547",   // sand muted — darkened for AA contrast (~5:1)
+  green:        "#4F6B43",   // sage forest — primary action, darkened for AA
   greenLight:   "#EBF0E7",   // sage tint
-  terra:        "#B36240",   // terracotta — premium accent
+  terra:        "#9C4F2E",   // terracotta — premium accent, darkened for AA
   terraLight:   "#F4EBE4",   // terracotta tint
   border:       "#D4C9B5",   // warm border
   borderLight:  "#EDE8DC",   // very light border
@@ -147,55 +166,70 @@ const HangerSVG = ({ color = "#B0A898", size = 48 }) => (
 // NAV
 // ═══════════════════════════════════════════════════════════════════
 const NavPill = ({ children, onClick, active, gated }) => (
-  <button onClick={onClick} style={{
-    background:"none", border:"none",
-    fontSize:13, fontWeight:400, letterSpacing:"0.04em",
-    color: active ? C.green : C.textSub,
-    cursor:"pointer", display:"flex", alignItems:"center", gap:4,
-    padding:"4px 0",
-    borderBottom: active ? `1.5px solid ${C.green}` : "1.5px solid transparent",
-  }}>
+  <button
+    onClick={onClick}
+    aria-current={active ? "page" : undefined}
+    style={{
+      background:"none", border:"none",
+      fontSize:14, fontWeight: active ? 600 : 400, letterSpacing:"0.04em",
+      color: active ? C.green : C.textSub,
+      cursor:"pointer", display:"flex", alignItems:"center", gap:4,
+      padding:"4px 0",
+      borderBottom: active ? `1.5px solid ${C.green}` : "1.5px solid transparent",
+    }}
+  >
     {children}
-    {gated && <span style={{ fontSize:9, color:C.terra, verticalAlign:"middle" }}>✦</span>}
+    {gated && (
+      <span style={{ fontSize:9, color:C.terra, verticalAlign:"middle" }} aria-hidden="true">✦</span>
+    )}
+    {gated && <span className="sr-only"> (premium feature)</span>}
   </button>
 );
 
 const Nav = ({ screen, cart, userTier, onGoCart, onGoBrowse, onGoOutfit, onGoBooking }) => (
-  <nav style={{
+  <nav aria-label="Primary" style={{
     position:"fixed", top:0, left:0, right:0, zIndex:100,
     height:64, background:C.bgCard,
     borderBottom:`1px solid ${C.border}`,
     display:"flex", alignItems:"center", justifyContent:"space-between",
     padding:"0 32px",
   }}>
-    <div onClick={onGoBrowse} style={{ display:"flex", alignItems:"center", gap:10, cursor:"pointer" }}>
-      <Leaf size={20} color={C.green} />
+    <button
+      onClick={onGoBrowse}
+      aria-label="Femme 2 Masc — go to Browse"
+      style={{ display:"flex", alignItems:"center", gap:10, cursor:"pointer", background:"none", border:"none", padding:0 }}
+    >
+      <Leaf size={20} color={C.green} aria-hidden="true" />
       <span style={{ fontFamily:"Cormorant Garamond, serif", fontSize:22, fontWeight:600, color:C.text, letterSpacing:"0.02em" }}>
         Femme 2 Masc
       </span>
-    </div>
+    </button>
     <div style={{ display:"flex", alignItems:"center", gap:28 }}>
       <NavPill onClick={onGoBrowse} active={screen==="browse"}>Browse</NavPill>
       <NavPill onClick={onGoOutfit} active={screen==="outfit"} gated={userTier==="free"}>Outfit Studio</NavPill>
       <NavPill onClick={onGoBooking} active={screen==="booking"} gated={userTier==="free"}>Book a Stylist</NavPill>
     </div>
     <div style={{ display:"flex", alignItems:"center", gap:14 }}>
-      <div style={{
+      <div role="status" style={{
         padding:"4px 12px", borderRadius:20,
         background: userTier==="premium" ? C.greenLight : C.terraLight,
         color: userTier==="premium" ? C.green : C.terra,
-        fontSize:11, fontWeight:500, letterSpacing:"0.08em", textTransform:"uppercase",
+        fontSize:12, fontWeight:600, letterSpacing:"0.08em", textTransform:"uppercase",
       }}>
         {userTier==="premium" ? "✦ Root Member" : "Seedling · Free"}
       </div>
-      <button onClick={onGoCart} style={{
-        position:"relative", background:"none", border:"none",
-        padding:8, cursor:"pointer", color:C.text,
-        display:"flex", alignItems:"center",
-      }}>
-        <ShoppingCart size={20} />
+      <button
+        onClick={onGoCart}
+        aria-label={`Shopping cart, ${cart.length} ${cart.length === 1 ? "item" : "items"}`}
+        style={{
+          position:"relative", background:"none", border:"none",
+          padding:8, cursor:"pointer", color:C.text,
+          display:"flex", alignItems:"center",
+        }}
+      >
+        <ShoppingCart size={20} aria-hidden="true" />
         {cart.length > 0 && (
-          <span style={{
+          <span aria-hidden="true" style={{
             position:"absolute", top:2, right:2,
             width:16, height:16, background:C.terra, color:"#fff",
             borderRadius:"50%", fontSize:10,
@@ -211,7 +245,7 @@ const Nav = ({ screen, cart, userTier, onGoCart, onGoBrowse, onGoOutfit, onGoBoo
 // ONBOARDING SCREEN
 // ═══════════════════════════════════════════════════════════════════
 const VibeCard = ({ item, selected, onClick }) => (
-  <button onClick={onClick} style={{
+  <button onClick={onClick} aria-pressed={selected} aria-label={`${item.label} — ${item.desc}`} style={{
     padding:"28px 16px 22px",
     border:`1.5px solid ${selected ? C.green : C.border}`,
     borderRadius:10,
@@ -229,7 +263,7 @@ const VibeCard = ({ item, selected, onClick }) => (
       </div>
       <div style={{ fontSize:11, color:C.textMuted, letterSpacing:"0.04em" }}>{item.desc}</div>
     </div>
-    <span style={{ fontSize:18, opacity: selected ? 1 : 0.3 }}>{VIBE_DECOR[item.id]}</span>
+    <span aria-hidden="true" style={{ fontSize:18, opacity: selected ? 1 : 0.3 }}>{VIBE_DECOR[item.id]}</span>
   </button>
 );
 
@@ -238,9 +272,9 @@ const OnboardingScreen = ({ onContinue }) => {
   const [expr, setExpr] = useState(null);
   const ready = vibe && expr;
   return (
-    <div style={{ minHeight:"100vh", background:C.bg, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"60px 24px" }}>
+    <main style={{ minHeight:"100vh", background:C.bg, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"60px 24px" }}>
       <div style={{ textAlign:"center", marginBottom:52 }}>
-        <Leaf size={28} color={C.green} style={{ marginBottom:14 }} />
+        <Leaf size={28} color={C.green} style={{ marginBottom:14 }} aria-hidden="true" />
         <h1 style={{ fontFamily:"Cormorant Garamond, serif", fontSize:50, fontWeight:400, color:C.text, letterSpacing:"-0.5px", lineHeight:1 }}>
           Femme 2 Masc
         </h1>
@@ -258,8 +292,8 @@ const OnboardingScreen = ({ onContinue }) => {
         </p>
       </div>
 
-      <div style={{ width:"100%", maxWidth:720, marginBottom:52 }}>
-        <p style={{ fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:C.textMuted, textAlign:"center", marginBottom:22 }}>
+      <div role="group" aria-labelledby="occasion-label" style={{ width:"100%", maxWidth:720, marginBottom:52 }}>
+        <p id="occasion-label" style={{ fontSize:11, letterSpacing:"0.2em", textTransform:"uppercase", color:C.textMuted, textAlign:"center", marginBottom:22, fontWeight:600 }}>
           What's the occasion?
         </p>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:16 }}>
@@ -267,38 +301,49 @@ const OnboardingScreen = ({ onContinue }) => {
         </div>
       </div>
 
-      <div style={{ marginBottom:52, textAlign:"center" }}>
-        <p style={{ fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:C.textMuted, marginBottom:20 }}>
+      <div role="group" aria-labelledby="expression-label" style={{ marginBottom:52, textAlign:"center" }}>
+        <p id="expression-label" style={{ fontSize:11, letterSpacing:"0.2em", textTransform:"uppercase", color:C.textMuted, marginBottom:20, fontWeight:600 }}>
           How do you move through the world?
         </p>
         <div style={{ display:"flex", gap:12, justifyContent:"center" }}>
           {[{id:"feminine",label:"Feminine"},{id:"masculine",label:"Masculine"},{id:"mixIt",label:"Mix It"}].map(e => (
-            <button key={e.id} onClick={() => setExpr(e.id)} style={{
+            <button key={e.id} onClick={() => setExpr(e.id)} aria-pressed={expr===e.id} style={{
               padding:"11px 30px", borderRadius:40,
               border:`1.5px solid ${expr===e.id ? C.green : C.border}`,
               background: expr===e.id ? C.green : "transparent",
               color: expr===e.id ? "#fff" : C.text,
-              fontSize:14, cursor:"pointer", transition:"all 0.2s ease",
+              fontSize:15, cursor:"pointer", transition:"all 0.2s ease",
             }}>{e.label}</button>
           ))}
         </div>
       </div>
 
-      <button onClick={() => ready && onContinue(vibe, expr)} disabled={!ready} style={{
-        display:"flex", alignItems:"center", gap:10,
-        padding:"15px 44px", background: ready ? C.green : C.border,
-        color:"#fff", border:"none", borderRadius:4,
-        fontSize:15, fontWeight:500, letterSpacing:"0.04em",
-        cursor: ready ? "pointer" : "not-allowed", opacity: ready ? 1 : 0.55,
-        transition:"all 0.2s ease",
-      }}>
-        View Your Curation <ChevronRight size={18} />
+      <button
+        onClick={() => ready && onContinue(vibe, expr)}
+        disabled={!ready}
+        aria-disabled={!ready}
+        aria-describedby={!ready ? "curation-hint" : undefined}
+        style={{
+          display:"flex", alignItems:"center", gap:10,
+          padding:"15px 44px", background: ready ? C.green : C.border,
+          color:"#fff", border:"none", borderRadius:4,
+          fontSize:16, fontWeight:600, letterSpacing:"0.04em",
+          cursor: ready ? "pointer" : "not-allowed", opacity: ready ? 1 : 0.7,
+          transition:"all 0.2s ease",
+        }}
+      >
+        View Your Curation <ChevronRight size={18} aria-hidden="true" />
       </button>
+      {!ready && (
+        <span id="curation-hint" className="sr-only">
+          Select an occasion and an expression to continue.
+        </span>
+      )}
 
-      <p style={{ marginTop:22, fontSize:12, color:C.textMuted }}>
+      <p style={{ marginTop:22, fontSize:13, color:C.textMuted }}>
         All pieces: 75%+ natural fiber. Zero compromise.
       </p>
-    </div>
+    </main>
   );
 };
 
@@ -306,8 +351,8 @@ const OnboardingScreen = ({ onContinue }) => {
 // FILTER SIDEBAR
 // ═══════════════════════════════════════════════════════════════════
 const FilterSection = ({ title, children }) => (
-  <div style={{ marginBottom:26 }}>
-    <p style={{ fontSize:10, letterSpacing:"0.16em", textTransform:"uppercase", color:C.textMuted, marginBottom:12, fontWeight:500 }}>
+  <div role="group" aria-label={title} style={{ marginBottom:26 }}>
+    <p style={{ fontSize:11, letterSpacing:"0.16em", textTransform:"uppercase", color:C.textMuted, marginBottom:12, fontWeight:600 }}>
       {title}
     </p>
     {children}
@@ -315,11 +360,11 @@ const FilterSection = ({ title, children }) => (
 );
 
 const SizeChip = ({ label, selected, onClick }) => (
-  <button onClick={onClick} style={{
+  <button onClick={onClick} aria-pressed={selected} style={{
     padding:"5px 10px", border:`1px solid ${selected ? C.green : C.border}`,
     borderRadius:4, background: selected ? C.greenLight : "transparent",
     color: selected ? C.green : C.textSub,
-    fontSize:12, fontWeight: selected ? 500 : 400, cursor:"pointer",
+    fontSize:13, fontWeight: selected ? 600 : 400, cursor:"pointer",
   }}>{label}</button>
 );
 
@@ -332,8 +377,8 @@ const FilterSidebar = ({ filters, onFilterChange }) => {
   return (
     <div>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:28 }}>
-        <h3 style={{ fontSize:10, letterSpacing:"0.2em", textTransform:"uppercase", color:C.text, fontWeight:500 }}>Refine</h3>
-        <button onClick={reset} style={{ background:"none", border:"none", fontSize:11, color:C.textMuted, cursor:"pointer", textDecoration:"underline" }}>
+        <h3 style={{ fontSize:12, letterSpacing:"0.2em", textTransform:"uppercase", color:C.text, fontWeight:600 }}>Refine</h3>
+        <button onClick={reset} aria-label="Clear all filters" style={{ background:"none", border:"none", fontSize:12, color:C.textSub, cursor:"pointer", textDecoration:"underline" }}>
           Clear all
         </button>
       </div>
@@ -352,13 +397,48 @@ const FilterSidebar = ({ filters, onFilterChange }) => {
       <FilterSection title="Color">
         <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
           {COLORS.map(c => (
-            <button key={c} onClick={() => toggle("color",c)} style={{
+            <button key={c} onClick={() => toggle("color",c)} aria-pressed={filters.color===c} aria-label={`Color: ${c}`} style={{
               padding:"4px 11px", border:`1px solid ${filters.color===c ? C.terra : C.border}`,
               borderRadius:20, background: filters.color===c ? C.terraLight : "transparent",
-              color: filters.color===c ? C.terra : C.textSub, fontSize:11, cursor:"pointer",
+              color: filters.color===c ? C.terra : C.textSub, fontSize:12, cursor:"pointer",
             }}>{
              c
             }</button>
-          )}</div>
+          ))}</div>
       </FilterSection>
-          </div>
+
+      <FilterSection title="Fabric">
+        <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+          {FABRICS.map(f => (
+            <button key={f} onClick={() => toggle("fabric",f)} aria-pressed={filters.fabric===f} aria-label={`Fabric: ${f}`} style={{
+              padding:"5px 10px", border:`1px solid ${filters.fabric===f ? C.green : C.border}`,
+              borderRadius:4, background: filters.fabric===f ? C.greenLight : "transparent",
+              color: filters.fabric===f ? C.green : C.textSub,
+              fontSize:13, fontWeight: filters.fabric===f ? 600 : 400, cursor:"pointer",
+            }}>{f}</button>
+          ))}
+        </div>
+      </FilterSection>
+
+      <FilterSection title="Max Price">
+        <label htmlFor="max-price" className="sr-only">Maximum price in US dollars</label>
+        <input
+          id="max-price"
+          type="range"
+          min={0}
+          max={700}
+          step={5}
+          value={filters.maxPrice ?? 700}
+          onChange={(e) => onFilterChange(prev => ({ ...prev, maxPrice: Number(e.target.value) }))}
+          aria-valuetext={`$${filters.maxPrice ?? 700}`}
+        />
+        <div aria-hidden="true" style={{ display:"flex", justifyContent:"space-between", marginTop:8, fontSize:13, color:C.textSub }}>
+          <span>$0</span>
+          <span style={{ fontWeight:600, color:C.text }}>Up to ${filters.maxPrice ?? 700}</span>
+        </div>
+      </FilterSection>
+    </div>
+  );
+};
+
+export default FilterSidebar;
